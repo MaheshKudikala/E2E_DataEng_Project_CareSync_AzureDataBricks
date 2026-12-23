@@ -1,0 +1,3407 @@
+{
+  "datasets": [
+    {
+      "name": "ds_patients",
+      "displayName": "Patient 360 Metrics",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT *, concat(first_name, ' ', last_name) AS full_name, CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_band, CASE WHEN critical_test_count > 0 THEN 'High risk' WHEN abnormal_test_count > 0 THEN 'Moderate risk' ELSE 'Low risk' END AS risk_segment, concat('US-', state) AS state_code, 'USA' AS country_code FROM adb_caresync_e2e.gold.patient_360",
+        "dimensions": [
+          {
+            "name": "patient_id",
+            "expr": "patient_id"
+          },
+          {
+            "name": "full_name",
+            "expr": "full_name"
+          },
+          {
+            "name": "gender",
+            "expr": "gender"
+          },
+          {
+            "name": "age",
+            "expr": "age"
+          },
+          {
+            "name": "age_band",
+            "expr": "age_band"
+          },
+          {
+            "name": "city",
+            "expr": "city"
+          },
+          {
+            "name": "state",
+            "expr": "state"
+          },
+          {
+            "name": "state_code",
+            "expr": "state_code"
+          },
+          {
+            "name": "country_code",
+            "expr": "country_code"
+          },
+          {
+            "name": "hospital_name",
+            "expr": "hospital_name"
+          },
+          {
+            "name": "insurance_provider_name",
+            "expr": "insurance_provider_name"
+          },
+          {
+            "name": "risk_segment",
+            "expr": "risk_segment"
+          },
+          {
+            "name": "last_test_date",
+            "expr": "last_test_date"
+          }
+        ],
+        "measures": [
+          {
+            "name": "patients",
+            "expr": "COUNT(DISTINCT patient_id)"
+          },
+          {
+            "name": "total_tests",
+            "expr": "SUM(total_tests)"
+          },
+          {
+            "name": "abnormal_tests",
+            "expr": "SUM(abnormal_test_count)"
+          },
+          {
+            "name": "critical_tests",
+            "expr": "SUM(critical_test_count)"
+          },
+          {
+            "name": "abnormal_rate_pct",
+            "expr": "ROUND(100.0 * SUM(abnormal_test_count) / SUM(total_tests), 2)"
+          },
+          {
+            "name": "critical_rate_pct",
+            "expr": "ROUND(100.0 * SUM(critical_test_count) / SUM(total_tests), 2)"
+          },
+          {
+            "name": "tests_per_patient",
+            "expr": "ROUND(SUM(total_tests) / COUNT(DISTINCT patient_id), 2)"
+          },
+          {
+            "name": "avg_age",
+            "expr": "ROUND(AVG(age), 1)"
+          },
+          {
+            "name": "high_risk_patients",
+            "expr": "COUNT(DISTINCT patient_id) FILTER (WHERE critical_test_count > 0)"
+          },
+          {
+            "name": "high_risk_share_pct",
+            "expr": "ROUND(100.0 * COUNT(DISTINCT patient_id) FILTER (WHERE critical_test_count > 0) / COUNT(DISTINCT patient_id), 1)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ds_hospital",
+      "displayName": "Hospital Daily Metrics",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT *, regexp_extract(hospital_name, '(General Hospital|Medical Center|Care Center|Health Center|Community Hospital|Memorial Hospital|Regional Hospital)$', 1) AS hospital_type, trim(regexp_replace(hospital_name, '(General Hospital|Medical Center|Care Center|Health Center|Community Hospital|Memorial Hospital|Regional Hospital)$', '')) AS hospital_city, concat(cast(weekday(summary_date) + 1 AS STRING), '-', substr(day_name, 1, 3)) AS weekday_label, CASE WHEN is_weekend THEN 'Weekend' ELSE 'Weekday' END AS day_type FROM adb_caresync_e2e.gold.hospital_daily_summary",
+        "dimensions": [
+          {
+            "name": "hospital_id",
+            "expr": "hospital_id"
+          },
+          {
+            "name": "hospital_name",
+            "expr": "hospital_name"
+          },
+          {
+            "name": "hospital_type",
+            "expr": "hospital_type"
+          },
+          {
+            "name": "hospital_city",
+            "expr": "hospital_city"
+          },
+          {
+            "name": "summary_date",
+            "expr": "summary_date"
+          },
+          {
+            "name": "weekday_label",
+            "expr": "weekday_label"
+          },
+          {
+            "name": "day_type",
+            "expr": "day_type"
+          }
+        ],
+        "measures": [
+          {
+            "name": "total_tests",
+            "expr": "SUM(total_tests)"
+          },
+          {
+            "name": "patients_tested",
+            "expr": "SUM(unique_patients_tested)"
+          },
+          {
+            "name": "abnormal_tests",
+            "expr": "SUM(abnormal_test_count)"
+          },
+          {
+            "name": "critical_tests",
+            "expr": "SUM(critical_test_count)"
+          },
+          {
+            "name": "abnormal_rate_pct",
+            "expr": "ROUND(100.0 * SUM(abnormal_test_count) / SUM(total_tests), 2)"
+          },
+          {
+            "name": "critical_rate_pct",
+            "expr": "ROUND(100.0 * SUM(critical_test_count) / SUM(total_tests), 2)"
+          },
+          {
+            "name": "active_days",
+            "expr": "COUNT(1)"
+          },
+          {
+            "name": "hospitals",
+            "expr": "COUNT(DISTINCT hospital_id)"
+          },
+          {
+            "name": "tests_per_active_day",
+            "expr": "ROUND(SUM(total_tests) / COUNT(1), 2)"
+          },
+          {
+            "name": "tests_per_doctor_day",
+            "expr": "ROUND(SUM(total_tests) / SUM(active_doctor_count), 2)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ds_lab",
+      "displayName": "Lab Test Trend Metrics",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT *, make_date(year, month, 1) AS month_start, concat(cast(year AS STRING), '-', quarter_name) AS year_quarter FROM adb_caresync_e2e.gold.lab_test_trends",
+        "dimensions": [
+          {
+            "name": "test_name",
+            "expr": "test_name"
+          },
+          {
+            "name": "month_start",
+            "expr": "month_start"
+          },
+          {
+            "name": "year",
+            "expr": "year"
+          },
+          {
+            "name": "year_quarter",
+            "expr": "year_quarter"
+          }
+        ],
+        "measures": [
+          {
+            "name": "total_tests",
+            "expr": "SUM(total_tests)"
+          },
+          {
+            "name": "abnormal_tests",
+            "expr": "SUM(abnormal_test_count)"
+          },
+          {
+            "name": "critical_tests",
+            "expr": "SUM(critical_test_count)"
+          },
+          {
+            "name": "abnormal_rate_pct",
+            "expr": "ROUND(100.0 * SUM(abnormal_test_count) / SUM(total_tests), 2)"
+          },
+          {
+            "name": "critical_rate_pct",
+            "expr": "ROUND(100.0 * SUM(critical_test_count) / SUM(total_tests), 2)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ds_patient_detail",
+      "displayName": "Patient Detail",
+      "queryLines": [
+        "SELECT patient_id, concat(first_name, ' ', last_name) AS patient_name, age,\n",
+        "  CASE WHEN age < 18 THEN '0-17' WHEN age < 35 THEN '18-34' WHEN age < 50 THEN '35-49' WHEN age < 65 THEN '50-64' ELSE '65+' END AS age_band,\n",
+        "  gender, city, state, hospital_name, insurance_provider_name,\n",
+        "  CASE WHEN critical_test_count > 0 THEN 'High risk' WHEN abnormal_test_count > 0 THEN 'Moderate risk' ELSE 'Low risk' END AS risk_segment,\n",
+        "  total_tests, abnormal_test_count, critical_test_count, last_test_date\n",
+        "FROM adb_caresync_e2e.gold.patient_360"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Executive Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "ov_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## <span style=\"color:#1B3A5C\">CareSync Clinical Insights</span>\n",
+                "Lab testing activity, result quality and patient risk across 50 hospitals, Jan 2025 to Sep 2026 (gold layer).\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_patients",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_patients",
+                      "expression": "MEASURE(`patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Patients",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_patients",
+                  "displayName": "Patients",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#1B3A5C"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_tests",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Lab Tests Performed",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#0E7C86"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_abn",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Abnormal Result Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_abn",
+                  "displayName": "Abnormal rate",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#F3A712"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_crit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Critical Result Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#E4572E"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_hosp",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_hosp",
+                      "expression": "MEASURE(`hospitals`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Hospitals",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_hosp",
+                  "displayName": "Hospitals",
+                  "style": {
+                    "foreground": "#1B3A5C"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_kpi_highrisk",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_hr",
+                      "expression": "MEASURE(`high_risk_share_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Patients With a Critical Result",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_hr",
+                  "displayName": "High-risk share",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#E4572E"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_volume_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "$ov_date",
+                      "variable": "ov_date"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    },
+                    {
+                      "name": "m_pat",
+                      "expression": "MEASURE(`patients_tested`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Lab Test Volume Over Time",
+                "showTitle": true,
+                "description": "Tests and patients tested per period. Note: Feb-Jul 2026 has little or no source data.",
+                "showDescription": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "$ov_date",
+                  "displayName": "Period",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "m_tests",
+                      "displayName": "Tests"
+                    },
+                    {
+                      "fieldName": "m_pat",
+                      "displayName": "Patients tested"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#0E7C86",
+                  "#9BC7C9"
+                ],
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            },
+            "variables": [
+              {
+                "name": "ov_date",
+                "multiLevelDate": {
+                  "field": "summary_date",
+                  "levels": [
+                    {
+                      "level": "yearly"
+                    },
+                    {
+                      "level": "monthly",
+                      "default": true
+                    },
+                    {
+                      "level": "weekly"
+                    },
+                    {
+                      "level": "daily"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 8,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_risk_donut",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "risk_segment",
+                      "expression": "`risk_segment`"
+                    },
+                    {
+                      "name": "m_patients",
+                      "expression": "MEASURE(`patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "frame": {
+                "title": "Patient Risk Segments",
+                "showTitle": true,
+                "description": "High = any critical result; Moderate = abnormal but no critical; Low = all normal",
+                "showDescription": true
+              },
+              "encodings": {
+                "angle": {
+                  "fieldName": "m_patients",
+                  "displayName": "Patients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "risk_segment",
+                  "displayName": "Risk segment",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "High risk",
+                        "color": "#E4572E"
+                      },
+                      {
+                        "value": "Moderate risk",
+                        "color": "#F3A712"
+                      },
+                      {
+                        "value": "Low risk",
+                        "color": "#2A9D8F"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_rate_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "$ov_rate_date",
+                      "variable": "ov_rate_date"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Abnormal vs Critical Result Rate (%)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "$ov_rate_date",
+                  "displayName": "Period",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "m_abn",
+                      "displayName": "Abnormal rate %"
+                    },
+                    {
+                      "fieldName": "m_crit",
+                      "displayName": "Critical rate %"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#F3A712",
+                  "#E4572E"
+                ],
+                "marker": {
+                  "shape": "circle"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            },
+            "variables": [
+              {
+                "name": "ov_rate_date",
+                "multiLevelDate": {
+                  "field": "summary_date",
+                  "levels": [
+                    {
+                      "level": "yearly"
+                    },
+                    {
+                      "level": "monthly",
+                      "default": true
+                    },
+                    {
+                      "level": "weekly"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 7,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_tests_by_type",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    },
+                    {
+                      "name": "m_abn_tests",
+                      "expression": "MEASURE(`abnormal_tests`)"
+                    },
+                    {
+                      "name": "m_crit_tests",
+                      "expression": "MEASURE(`critical_tests`)"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Abnormal and Critical Results by Test",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "test_name",
+                  "displayName": "Test",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "m_abn_tests"
+                      }
+                    }
+                  }
+                },
+                "x": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "m_abn_tests",
+                      "displayName": "Abnormal results"
+                    },
+                    {
+                      "fieldName": "m_crit_tests",
+                      "displayName": "Critical results"
+                    }
+                  ]
+                },
+                "extra": [
+                  {
+                    "fieldName": "m_tests",
+                    "displayName": "Total tests"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#F3A712",
+                  "#E4572E"
+                ],
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 12,
+            "width": 5,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "ov_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Data coverage note:** source lab results are complete Jan 2025 - Jan 2026. Feb 2026 has only 23 tests and Mar-Jul 2026 has none, so recent periods should not be read as a real drop in volume. Rates are weighted (sum of flagged tests / sum of tests).\n"
+              ]
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#FFF6E5",
+                "dark": "#3A2F1A"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "patients",
+      "displayName": "Patient 360",
+      "layout": [
+        {
+          "widget": {
+            "name": "pt_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## <span style=\"color:#1B3A5C\">Patient 360</span>\n",
+                "Demographics, geography, insurance and clinical risk of 5,000 patients. Filters apply to every widget on this page.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_f_gender",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "gender",
+                      "expression": "`gender`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_detail",
+                "query": {
+                  "datasetName": "ds_patient_detail",
+                  "fields": [
+                    {
+                      "name": "gender",
+                      "expression": "`gender`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Gender",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "gender",
+                    "queryName": "q_mv"
+                  },
+                  {
+                    "fieldName": "gender",
+                    "queryName": "q_detail"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_f_age",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_detail",
+                "query": {
+                  "datasetName": "ds_patient_detail",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Age Band",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "age_band",
+                    "queryName": "q_mv"
+                  },
+                  {
+                    "fieldName": "age_band",
+                    "queryName": "q_detail"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_f_state",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_detail",
+                "query": {
+                  "datasetName": "ds_patient_detail",
+                  "fields": [
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "State",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "state",
+                    "queryName": "q_mv"
+                  },
+                  {
+                    "fieldName": "state",
+                    "queryName": "q_detail"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_f_ins",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "insurance_provider_name",
+                      "expression": "`insurance_provider_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_detail",
+                "query": {
+                  "datasetName": "ds_patient_detail",
+                  "fields": [
+                    {
+                      "name": "insurance_provider_name",
+                      "expression": "`insurance_provider_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Insurance Provider",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "insurance_provider_name",
+                    "queryName": "q_mv"
+                  },
+                  {
+                    "fieldName": "insurance_provider_name",
+                    "queryName": "q_detail"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_kpi_patients",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_patients",
+                      "expression": "MEASURE(`patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Patients",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_patients",
+                  "displayName": "Patients",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#1B3A5C"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_kpi_age",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_age",
+                      "expression": "MEASURE(`avg_age`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Average Age",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_age",
+                  "displayName": "Avg age",
+                  "formatTemplate": "{{ @formatted }} yrs",
+                  "style": {
+                    "foreground": "#0E7C86"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_kpi_tpp",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_tpp",
+                      "expression": "MEASURE(`tests_per_patient`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Tests per Patient",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tpp",
+                  "displayName": "Tests per patient",
+                  "style": {
+                    "foreground": "#0E7C86"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_kpi_hr",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "m_hr",
+                      "expression": "MEASURE(`high_risk_patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "High-Risk Patients",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_hr",
+                  "displayName": "High-risk patients",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#E4572E"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_state_map",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "country_code",
+                      "expression": "`country_code`"
+                    },
+                    {
+                      "name": "state_code",
+                      "expression": "`state_code`"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    },
+                    {
+                      "name": "m_patients",
+                      "expression": "MEASURE(`patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "choropleth-map",
+              "frame": {
+                "title": "Critical Result Rate (%) by Patient State",
+                "showTitle": true
+              },
+              "encodings": {
+                "region": {
+                  "regionType": "mapbox-v4-admin",
+                  "admin0": {
+                    "type": "field",
+                    "geographicRole": "admin0-iso-3166-1-alpha-3",
+                    "fieldName": "country_code"
+                  },
+                  "admin1": {
+                    "type": "field",
+                    "geographicRole": "admin1-iso-3166-2",
+                    "fieldName": "state_code"
+                  }
+                },
+                "color": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "m_patients",
+                    "displayName": "Patients"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_age_risk",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    },
+                    {
+                      "name": "risk_segment",
+                      "expression": "`risk_segment`"
+                    },
+                    {
+                      "name": "m_patients",
+                      "expression": "MEASURE(`patients`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Risk Mix by Age Band",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "age_band",
+                  "displayName": "Age band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "m_patients",
+                  "displayName": "Patients",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "risk_segment",
+                  "displayName": "Risk segment",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "High risk",
+                        "color": "#E4572E"
+                      },
+                      {
+                        "value": "Moderate risk",
+                        "color": "#F3A712"
+                      },
+                      {
+                        "value": "Low risk",
+                        "color": "#2A9D8F"
+                      }
+                    ]
+                  }
+                }
+              },
+              "mark": {
+                "layout": "percent-stack"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_age_gender_abn",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    },
+                    {
+                      "name": "gender",
+                      "expression": "`gender`"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Abnormal Result Rate (%) by Age Band and Gender",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "age_band",
+                  "displayName": "Age band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "m_abn",
+                  "displayName": "Abnormal rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "gender",
+                  "displayName": "Gender",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "F",
+                        "color": "#B5579B"
+                      },
+                      {
+                        "value": "M",
+                        "color": "#2E86AB"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_insurer_crit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patients",
+                  "fields": [
+                    {
+                      "name": "insurance_provider_name",
+                      "expression": "`insurance_provider_name`"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Critical Result Rate (%) by Insurance Provider",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "insurance_provider_name",
+                  "displayName": "Insurer",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 12
+                    },
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "m_crit"
+                      }
+                    }
+                  }
+                },
+                "x": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "m_tests",
+                    "displayName": "Tests"
+                  }
+                ]
+              },
+              "mark": {
+                "colors": [
+                  "#E4572E"
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 15,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "pt_detail_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_patient_detail",
+                  "fields": [
+                    {
+                      "name": "patient_id",
+                      "expression": "`patient_id`"
+                    },
+                    {
+                      "name": "patient_name",
+                      "expression": "`patient_name`"
+                    },
+                    {
+                      "name": "age",
+                      "expression": "`age`"
+                    },
+                    {
+                      "name": "gender",
+                      "expression": "`gender`"
+                    },
+                    {
+                      "name": "city",
+                      "expression": "`city`"
+                    },
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    },
+                    {
+                      "name": "hospital_name",
+                      "expression": "`hospital_name`"
+                    },
+                    {
+                      "name": "insurance_provider_name",
+                      "expression": "`insurance_provider_name`"
+                    },
+                    {
+                      "name": "risk_segment",
+                      "expression": "`risk_segment`"
+                    },
+                    {
+                      "name": "total_tests",
+                      "expression": "`total_tests`"
+                    },
+                    {
+                      "name": "abnormal_test_count",
+                      "expression": "`abnormal_test_count`"
+                    },
+                    {
+                      "name": "critical_test_count",
+                      "expression": "`critical_test_count`"
+                    },
+                    {
+                      "name": "last_test_date",
+                      "expression": "`last_test_date`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Patient Watchlist (sorted by critical, then abnormal results)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "patient_id",
+                    "displayName": "Patient ID"
+                  },
+                  {
+                    "fieldName": "patient_name",
+                    "displayName": "Name"
+                  },
+                  {
+                    "fieldName": "age",
+                    "displayName": "Age"
+                  },
+                  {
+                    "fieldName": "gender",
+                    "displayName": "Gender"
+                  },
+                  {
+                    "fieldName": "state",
+                    "displayName": "State"
+                  },
+                  {
+                    "fieldName": "hospital_name",
+                    "displayName": "Hospital"
+                  },
+                  {
+                    "fieldName": "insurance_provider_name",
+                    "displayName": "Insurer"
+                  },
+                  {
+                    "fieldName": "risk_segment",
+                    "displayName": "Risk"
+                  },
+                  {
+                    "fieldName": "total_tests",
+                    "displayName": "Tests"
+                  },
+                  {
+                    "fieldName": "abnormal_test_count",
+                    "displayName": "Abnormal"
+                  },
+                  {
+                    "fieldName": "critical_test_count",
+                    "displayName": "Critical"
+                  },
+                  {
+                    "fieldName": "last_test_date",
+                    "displayName": "Last test"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 10
+                    }
+                  },
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 9
+                    }
+                  },
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 11
+                    }
+                  }
+                ]
+              },
+              "rowsPerPage": 25,
+              "freezeUpToColumnNumber": 2,
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "hospitals",
+      "displayName": "Hospital Operations",
+      "layout": [
+        {
+          "widget": {
+            "name": "hs_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## <span style=\"color:#1B3A5C\">Hospital Operations</span>\n",
+                "Daily testing throughput, staffing productivity and result quality for each hospital.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_f_type",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_type",
+                      "expression": "`hospital_type`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Hospital Type",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hospital_type",
+                    "queryName": "q_mv"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_f_city",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_city",
+                      "expression": "`hospital_city`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Hospital City",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hospital_city",
+                    "queryName": "q_mv"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_f_date",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "summary_date",
+                      "expression": "`summary_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "frame": {
+                "title": "Date Range",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "summary_date",
+                    "queryName": "q_mv"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_kpi_tests",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Tests Performed",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#0E7C86"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_kpi_tpd",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_tpd",
+                      "expression": "MEASURE(`tests_per_active_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Tests per Active Hospital-Day",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tpd",
+                  "displayName": "Tests per active day",
+                  "style": {
+                    "foreground": "#1B3A5C"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_kpi_tpdoc",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_tpdoc",
+                      "expression": "MEASURE(`tests_per_doctor_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Tests per Doctor-Day",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tpdoc",
+                  "displayName": "Tests per doctor-day",
+                  "style": {
+                    "foreground": "#1B3A5C"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_kpi_crit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Critical Result Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#E4572E"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_type_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "$hs_date",
+                      "variable": "hs_date"
+                    },
+                    {
+                      "name": "hospital_type",
+                      "expression": "`hospital_type`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "area",
+              "frame": {
+                "title": "Test Volume by Hospital Type",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "$hs_date",
+                  "displayName": "Period",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hospital_type",
+                  "displayName": "Hospital type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            },
+            "variables": [
+              {
+                "name": "hs_date",
+                "multiLevelDate": {
+                  "field": "summary_date",
+                  "levels": [
+                    {
+                      "level": "yearly"
+                    },
+                    {
+                      "level": "monthly",
+                      "default": true
+                    },
+                    {
+                      "level": "weekly"
+                    },
+                    {
+                      "level": "daily"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_top_volume",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_name",
+                      "expression": "`hospital_name`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    },
+                    {
+                      "name": "m_pat",
+                      "expression": "MEASURE(`patients_tested`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Busiest Hospitals by Test Volume",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "hospital_name",
+                  "displayName": "Hospital",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 15
+                    },
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "m_tests"
+                      }
+                    }
+                  }
+                },
+                "x": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "m_pat",
+                    "displayName": "Patients tested"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#0E7C86"
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_top_crit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_name",
+                      "expression": "`hospital_name`"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Highest Critical Result Rate (%) by Hospital",
+                "showTitle": true
+              },
+              "encodings": {
+                "y": {
+                  "fieldName": "hospital_name",
+                  "displayName": "Hospital",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 15
+                    },
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "m_crit"
+                      }
+                    }
+                  }
+                },
+                "x": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "m_tests",
+                    "displayName": "Tests"
+                  }
+                ],
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#E4572E"
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_heatmap",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_city",
+                      "expression": "`hospital_city`"
+                    },
+                    {
+                      "name": "weekday_label",
+                      "expression": "`weekday_label`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "heatmap",
+              "frame": {
+                "title": "Test Volume Heatmap: City x Day of Week",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "weekday_label",
+                  "displayName": "Day of week",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "hospital_city",
+                  "displayName": "City",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 23,
+            "width": 8,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_weekday",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "weekday_label",
+                      "expression": "`weekday_label`"
+                    },
+                    {
+                      "name": "day_type",
+                      "expression": "`day_type`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Tests by Day of Week",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "weekday_label",
+                  "displayName": "Day of week",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "day_type",
+                  "displayName": "Day type",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Weekday",
+                        "color": "#1B3A5C"
+                      },
+                      {
+                        "value": "Weekend",
+                        "color": "#9BC7C9"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 23,
+            "width": 4,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "hs_scorecard",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hospital",
+                  "fields": [
+                    {
+                      "name": "hospital_name",
+                      "expression": "`hospital_name`"
+                    },
+                    {
+                      "name": "hospital_type",
+                      "expression": "`hospital_type`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    },
+                    {
+                      "name": "m_pat",
+                      "expression": "MEASURE(`patients_tested`)"
+                    },
+                    {
+                      "name": "m_days",
+                      "expression": "MEASURE(`active_days`)"
+                    },
+                    {
+                      "name": "m_tpdoc",
+                      "expression": "MEASURE(`tests_per_doctor_day`)"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Hospital Scorecard",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "hospital_name",
+                    "displayName": "Hospital"
+                  },
+                  {
+                    "fieldName": "hospital_type",
+                    "displayName": "Type"
+                  },
+                  {
+                    "fieldName": "m_tests",
+                    "displayName": "Tests"
+                  },
+                  {
+                    "fieldName": "m_pat",
+                    "displayName": "Patients tested"
+                  },
+                  {
+                    "fieldName": "m_days",
+                    "displayName": "Active days"
+                  },
+                  {
+                    "fieldName": "m_tpdoc",
+                    "displayName": "Tests / doctor-day"
+                  },
+                  {
+                    "fieldName": "m_abn",
+                    "displayName": "Abnormal %"
+                  },
+                  {
+                    "fieldName": "m_crit",
+                    "displayName": "Critical %"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column-reversed",
+                    "field": {
+                      "index": 2
+                    }
+                  }
+                ]
+              },
+              "rowsPerPage": 25,
+              "freezeUpToColumnNumber": 1,
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 33,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "labs",
+      "displayName": "Lab Test Trends",
+      "layout": [
+        {
+          "widget": {
+            "name": "lb_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## <span style=\"color:#1B3A5C\">Lab Test Trends</span>\n",
+                "Monthly volume and result quality for the five lab panels.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_f_test",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Test",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "test_name",
+                    "queryName": "q_mv"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_f_year",
+            "queries": [
+              {
+                "name": "q_mv",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "title": "Year",
+                "showTitle": true
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "year",
+                    "queryName": "q_mv"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_kpi_tests",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Tests",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "style": {
+                    "foreground": "#0E7C86"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_kpi_abn",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Abnormal Result Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_abn",
+                  "displayName": "Abnormal rate",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#F3A712"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_kpi_crit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Critical Result Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "m_crit",
+                  "displayName": "Critical rate",
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#E4572E"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 4,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_volume_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "$lb_date",
+                      "variable": "lb_date"
+                    },
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    },
+                    {
+                      "name": "m_tests",
+                      "expression": "MEASURE(`total_tests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Monthly Test Volume by Panel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "$lb_date",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "m_tests",
+                  "displayName": "Tests",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "test_name",
+                  "displayName": "Test",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "marker": {
+                  "shape": "circle"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            },
+            "variables": [
+              {
+                "name": "lb_date",
+                "multiLevelDate": {
+                  "field": "month_start",
+                  "levels": [
+                    {
+                      "level": "yearly"
+                    },
+                    {
+                      "level": "monthly",
+                      "default": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_abn_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "$lb_rate_date",
+                      "variable": "lb_rate_date"
+                    },
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Abnormal Result Rate (%) Trend by Panel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "$lb_rate_date",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "m_abn",
+                  "displayName": "Abnormal rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "test_name",
+                  "displayName": "Test",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "lineShape": "linear"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            },
+            "variables": [
+              {
+                "name": "lb_rate_date",
+                "multiLevelDate": {
+                  "field": "month_start",
+                  "levels": [
+                    {
+                      "level": "yearly"
+                    },
+                    {
+                      "level": "monthly",
+                      "default": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_rate_compare",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    },
+                    {
+                      "name": "m_crit",
+                      "expression": "MEASURE(`critical_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Abnormal vs Critical Rate (%) by Panel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "test_name",
+                  "displayName": "Test",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "m_abn"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "m_abn",
+                      "displayName": "Abnormal rate %"
+                    },
+                    {
+                      "fieldName": "m_crit",
+                      "displayName": "Critical rate %"
+                    }
+                  ]
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#F3A712",
+                  "#E4572E"
+                ],
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_heatmap",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_lab",
+                  "fields": [
+                    {
+                      "name": "year_quarter",
+                      "expression": "`year_quarter`"
+                    },
+                    {
+                      "name": "test_name",
+                      "expression": "`test_name`"
+                    },
+                    {
+                      "name": "m_abn",
+                      "expression": "MEASURE(`abnormal_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "heatmap",
+              "frame": {
+                "title": "Abnormal Result Rate (%) Heatmap: Panel x Quarter",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "year_quarter",
+                  "displayName": "Quarter",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "test_name",
+                  "displayName": "Test",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "m_abn",
+                  "displayName": "Abnormal rate %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "lb_note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Reading tip:** 2026-Q1 is driven almost entirely by January 2026, and 2026-Q3 contains only 20 tests (Aug-Sep 2026), so rates for those quarters are volatile.\n"
+              ]
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#FFF6E5",
+                "dark": "#3A2F1A"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}
